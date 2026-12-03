@@ -61,7 +61,9 @@ function formatTerjual(n) {
 
 function formatTanggal(iso) {
   try {
-    return new Date(iso).toLocaleString('id-ID', {
+    const d = new Date(iso);
+    if (isNaN(d)) return iso || '';
+    return d.toLocaleString('id-ID', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -71,6 +73,43 @@ function formatTanggal(iso) {
   } catch {
     return iso || '';
   }
+}
+
+/* Tanggal pesanan: utamakan dibuatPada (serverTimestamp), apapun bentuknya —
+   Firestore Timestamp (toDate / {seconds, nanoseconds}), angka milidetik,
+   atau string ISO — lalu tanggalISO lokal, lalu tanggal + jam. Jangan pernah
+   tampil "Invalid Date" atau "undefined". */
+function tanggalPesanan(o) {
+  if (!o) return '';
+  const d = o.dibuatPada;
+  let dt = null;
+  if (d) {
+    if (typeof d.toDate === 'function') {
+      try {
+        dt = d.toDate();
+      } catch {
+        dt = null;
+      }
+    } else if (typeof d.seconds === 'number') {
+      dt = new Date(d.seconds * 1000 + Math.floor((d.nanoseconds || 0) / 1e6));
+    } else if (typeof d === 'number') {
+      dt = new Date(d);
+    } else if (typeof d === 'string') {
+      dt = new Date(d);
+    }
+  }
+  if ((!dt || isNaN(dt)) && o.tanggalISO) dt = new Date(o.tanggalISO);
+  if (dt && !isNaN(dt)) {
+    return dt.toLocaleString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+  if (o.tanggal) return o.tanggal + ' ' + (o.jam || '');
+  return '';
 }
 
 function hariIni() {
@@ -693,7 +732,7 @@ export default function Home() {
     !lacakOrder
       ? 'Memuat pesanan…'
       : lacakOrder.status === 'Diproses'
-        ? 'Pesanan Dibuat'
+        ? 'Pesanan Diproses'
         : lacakOrder.status === 'Dikemas'
           ? 'Pesanan Sedang Dikemas'
           : lacakOrder.status === 'Dikirim'
@@ -839,7 +878,7 @@ export default function Home() {
         </div>
         {o && o.status !== 'Dibatalkan' && (
           <div className="timeline">
-            {['Pesanan Dibuat', 'Sedang Dikemas', 'Dalam Pengiriman', 'Selesai'].map(
+            {['Pesanan Diproses', 'Sedang Dikemas', 'Dalam Pengiriman', 'Selesai'].map(
               (label, i) => (
                 <div key={label} className={'tl-step' + (idxStatus >= i ? ' done' : '')}>
                   <div className="tl-dot">{idxStatus >= i ? '✓' : i + 1}</div>
@@ -1435,7 +1474,7 @@ export default function Home() {
                 </div>
               </div>
               <div style={{ height: 12 }} />
-              <button className="btn-hijau" style={{ width: '100%' }} onClick={mulaiCheckout}>
+              <button className="btn-hijau" style={{ width: '100%' }} onClick={() => mulaiCheckout()}>
                 Lanjut Checkout →
               </button>
               <div style={{ height: 16 }} />
@@ -1478,7 +1517,7 @@ export default function Home() {
                   <span className="oi-nomor">{o.nomor}</span>
                   <span className={'badge-status ' + o.status}>{o.status}</span>
                 </div>
-                <div className="oi-tgl">{formatTanggal(o.tanggalISO || '') || o.tanggal + ' ' + (o.jam || '')}</div>
+                <div className="oi-tgl">{tanggalPesanan(o)}</div>
                 <div className="oi-bawah">
                   <span style={{ color: '#757575' }}>
                     {o.items ? o.items.length : 0} item • {o.metodePembayaran || ''}
