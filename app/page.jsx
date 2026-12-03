@@ -760,14 +760,14 @@ export default function Home() {
               </h1>
               <p>Segar, Manis, Berkualitas</p>
             </div>
-          </div>
-          <div className="splash-tag">
-            <div className="t1">
-              Nikmatnya Durian
-              <br />
-              Langsung <em>dari Kebun!</em>
+            <div className="splash-tag">
+              <div className="t1">
+                Nikmatnya Durian
+                <br />
+                Langsung <em>dari Kebun!</em>
+              </div>
+              <div className="t2">Musang King, Montong, Lokal — diantar sampai rumah.</div>
             </div>
-            <div className="t2">Musang King, Montong, Lokal — diantar sampai rumah.</div>
           </div>
           <div className="splash-cta">
             <button className="btn-mulai" onClick={() => setSplash(false)}>
